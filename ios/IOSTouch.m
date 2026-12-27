@@ -104,6 +104,7 @@
 #import <UIKit/UIKit.h>
 #import <CoreMotion/CoreMotion.h>
 #import <QuartzCore/QuartzCore.h>
+#import <GameController/GameController.h>
 #include <os/lock.h>
 #include <SDL3/SDL_scancode.h>
 
