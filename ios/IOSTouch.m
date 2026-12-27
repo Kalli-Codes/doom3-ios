@@ -42,24 +42,39 @@
  *   tray: GYRO (a tap switches it off or back on; held, its MODE and SENS),
  *   RUN (the run marker's double chevron; lit, Always Run), LOOK (the look
  *   speed: a tap the next of IOSTOUCH_LOOK_STEPS; held, the default, 1x, as
- *   the Half-Life port's SENS), OPACITY (a tap its slider under the tray,
- *   every control but the tray at that strength, IOSTOUCH_OPACITY_MIN at the
- *   least, in 5% steps; held, back to full), FPS, CHEAT (CHEAT shown or not:
- *   shown, the main cheat goes on; hidden, everything off; held, the laugh
- *   it makes going on, picked from DOOM 3's), LEVEL (with the main cheat
- *   on), MOVE BUTTONS and the keyboard (the console). Under
+ *   the Half-Life port's SENS), BUTTONS (below), FPS, CHEAT (CHEAT shown
+ *   or not: shown, the main cheat goes on; hidden, everything off; held, the
+ *   laugh it makes going on, picked from DOOM 3's), LEVEL (with the main
+ *   cheat on) and the keyboard (the console). Under
  *   the tray, small and dim, the build stamp ("build 80 · Nov 9"): only text, a
  *   touch there is a touch off the tray. The cheat is off as the app
  *   starts, CHEAT shown greyed if it's switched on.
- * - MOVE BUTTONS (the tray): the game holds still and every button in play
- *   shows, ringed, but MENU (and the stick, which goes where the thumb
- *   lands); a finger drags one anywhere (FIRE takes its arc with it). Let go,
+ * - BUTTONS (the tray; lit while its panel is out): a tap its panel under
+ *   the tray, two rows: OPACITY (a slider, every control but the tray at
+ *   that strength, IOSTOUCH_OPACITY_MIN at the least, in 5% steps, live,
+ *   kept on lift; its value at the right) and MOVE & SIZE (the panel and
+ *   the tray put away, MOVE BUTTONS below). A touch off the panel closes
+ *   it. Held IOSTOUCH_MENU_HOLD (a ring): everything back, full strength
+ *   and every button in its place at its normal size (RESET's), a toast
+ *   and a success haptic, the panel closed.
+ * - MOVE BUTTONS (BUTTONS' MOVE & SIZE): the game holds still and every button in play
+ *   shows, ringed, MENU too (the stick goes where the thumb lands); a
+ *   finger drags one anywhere, each button on its own. Let go,
  *   it is kept in the safe area, clear of the rounded corners, the Dynamic
  *   Island and the home indicator, and at least IOSTOUCHLAYOUT_GAP from the
- *   others (ios/IOSTouchLayout.c, plain C). A bar under the top row: RESET
- *   (every button back, after a question) and DONE. The moves are kept for
+ *   others (ios/IOSTouchLayout.c, plain C). A bar under the top row: the
+ *   SIZE slider, ALL, RESET (held IOSTOUCH_MOVE_RESET_HOLD with a ring:
+ *   every button back; a tap only says so) and DONE. The moves are kept for
  *   each screen size, as offsets from the normal places
  *   (IOSTOUCH_MOVE_DEFAULTS_KEY), so a button not moved keeps its own.
+ *   Sizes (70-150% of its normal size, 5% steps): a button touched is
+ *   picked (a gold ring) and SIZE sizes it alone ("FIRE 120%"); a touch
+ *   off the buttons, or ALL, picks none and SIZE sets every button to its
+ *   value ("ALL 100%"). A double tap puts one button back (place and
+ *   size). The sized buttons are laid out again by the same rules
+ *   (IOSTouchLayout_Resolve): nudged in from the edges and apart. MENU's
+ *   tray (and its slider) still hangs from MENU's normal place, wherever
+ *   MENU is moved.
  * - Gyro aiming, OFF unless switched on: TOUCH aims while a thumb is down on
  *   the stick, the look area or a button that looks; ALWAYS aims always.
  * - Over a cinematic or the story intro: a tap anywhere skips it.
@@ -235,7 +250,7 @@ enum {
 	BTN_FIRE = 0, BTN_JUMP, BTN_CROUCH, BTN_RELOAD, BTN_LIGHT,
 	BTN_NEXTWPN, BTN_PDA, BTN_QSAVE, BTN_QLOAD, BTN_MENU, BTN_CAMERA, BTN_CHEAT,
 	// MENU's tray, and GYRO's options in a second row under it
-	BTN_TRAY_GYRO, BTN_TRAY_RUN, BTN_TRAY_LOOK, BTN_TRAY_OPACITY, BTN_TRAY_FPS, BTN_TRAY_KEYS, BTN_TRAY_CHEAT, BTN_TRAY_LEVEL, BTN_TRAY_MOVE,
+	BTN_TRAY_GYRO, BTN_TRAY_RUN, BTN_TRAY_LOOK, BTN_TRAY_BUTTONS, BTN_TRAY_FPS, BTN_TRAY_KEYS, BTN_TRAY_CHEAT, BTN_TRAY_LEVEL,
 	BTN_OPT_MODE, BTN_OPT_SENS,
 	NUM_BUTTONS
 };
@@ -276,12 +291,11 @@ static const iosTouchButton_t iosTouch_aButtons[NUM_BUTTONS] = {
 	{ "GYRO",		KIND_TRAY,		IOSTOUCH_TOP_R,			0 },
 	{ "RUN",		KIND_TRAY,		IOSTOUCH_TOP_R,			0 },
 	{ "LOOK",		KIND_TRAY,		IOSTOUCH_TOP_R,			0 },	// (the look speed)
-	{ "OPACITY",	KIND_TRAY,		IOSTOUCH_TOP_R,			0 },	// (the controls' strength)
+	{ "BUTTONS",	KIND_TRAY,		IOSTOUCH_TOP_R,			0 },	// (its panel: OPACITY, MOVE & SIZE)
 	{ "FPS",		KIND_TRAY,		IOSTOUCH_TOP_R,			0 },
 	{ "",			KIND_TRAY,		IOSTOUCH_TOP_R,			0 },	// (the keyboard symbol)
 	{ "CHEAT",		KIND_TRAY,		IOSTOUCH_TOP_R,			0 },	// (CHEAT shown or not)
 	{ "LEVEL",		KIND_TRAY,		IOSTOUCH_TOP_R,			0 },	// (in cheat mode)
-	{ "MOVE\nBUTTONS",	KIND_TRAY,	IOSTOUCH_TOP_R,			0 },	// (MOVE BUTTONS: the editor)
 	{ "MODE",		KIND_TRAY,		IOSTOUCH_TOP_R,			0 },
 	{ "SENS",		KIND_TRAY,		IOSTOUCH_TOP_R,			0 },
 };
@@ -335,7 +349,8 @@ static int iosTouch_bOptsOpen;
 static int iosTouch_bShowCheat;
 static int iosTouch_bCheatOn;
 static int iosTouch_bCheatMenuOpen;
-// OPACITY: the controls' strength (the tray aside); its slider out
+// OPACITY: the controls' strength (the tray aside); BUTTONS' panel out
+// (OPACITY's slider, MOVE & SIZE)
 static CGFloat iosTouch_opacity = 1.0;
 static int iosTouch_bOpacityOpen;
 // Action Freeze (or the cinematic burst) on, as last read
@@ -344,21 +359,50 @@ static int iosTouch_bFrozen;
 static int iosTouch_bMultiplayer;
 
 // MOVE BUTTONS: its editor open; each button's move from its normal place
-// (points; the FIRE cluster's arc moves with FIRE, plus its own), as kept
-// under the key for the screen's size (moveKey: the one read)
+// (points, each its own), as kept under the key for the screen's size
+// (moveKey: the one read)
 static int iosTouch_bMoving;
 static float iosTouch_aMoveX[BTN_FIRST_TRAY], iosTouch_aMoveY[BTN_FIRST_TRAY];
 static char iosTouch_moveKey[96];
-// the names the moves are kept under (none: MENU, which stays)
+// ...each button's size, IOSTOUCHLAYOUT_SIZE_MIN to _MAX
+static float iosTouch_aMoveSize[BTN_FIRST_TRAY] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+// the button picked (SIZE sizes it alone), -1 none (ALL)
+static int iosTouch_movePicked = -1;
+// the names the moves are kept under, and the ones SIZE shows
 static const char* const iosTouch_aMoveNames[BTN_FIRST_TRAY] = {
-	"FIRE", "JUMP", "CROUCH", "RELOAD", "LIGHT", "NEXTWPN", "PDA", "SAVE", "LOAD", "", "CAMERA", "CHEAT",
+	"FIRE", "JUMP", "CROUCH", "RELOAD", "LIGHT", "NEXTWPN", "PDA", "SAVE", "LOAD", "MENU", "CAMERA", "CHEAT",
 };
-// what moves with FIRE (its arc, and LIGHT beside it)
+static const char* const iosTouch_aMoveTitles[BTN_FIRST_TRAY] = {
+	"FIRE", "JUMP", "CROUCH", "RELOAD", "LIGHT", "NEXT WPN", "PDA", "SAVE", "LOAD", "MENU", "CAMERA", "CHEAT",
+};
+// what moved with FIRE in builds 49 and 51 (its arc, and LIGHT beside it):
+// their kept moves are made each button's own as they're read
 static const int iosTouch_aFireArc[4] = { BTN_CROUCH, BTN_RELOAD, BTN_JUMP, BTN_LIGHT };
+// RESET's hold
+#define IOSTOUCH_MOVE_RESET_HOLD 0.5
 
 static int iosTouch_Movable(int b)
 {
-	return b >= 0 && b < BTN_FIRST_TRAY && b != BTN_MENU;
+	return b >= 0 && b < BTN_FIRST_TRAY;
+}
+
+// how big a button is drawn (1 its normal size): MOVE BUTTONS' sizes
+static CGFloat iosTouch_SizeOf(int b)
+{
+	if (!iosTouch_Movable(b)) return 1.0;
+	return (CGFloat)iosTouch_aMoveSize[b];
+}
+
+// its radius as drawn, and as touches find it
+static CGFloat iosTouch_Radius(int b)
+{
+	return iosTouch_aButtons[b].radius * iosTouch_SizeOf(b);
+}
+
+// its label's font for its normal size
+static CGFloat iosTouch_LabelFont(CGFloat radius)
+{
+	return radius >= 40.0 ? 15.0 : (radius >= 28.0 ? 11.0 : 8.5);
 }
 
 static int iosTouch_OnFireArc(int b)
@@ -367,12 +411,6 @@ static int iosTouch_OnFireArc(int b)
 		if (iosTouch_aFireArc[k] == b) return 1;
 	}
 	return 0;
-}
-
-// whether b moves when a finger drags g (FIRE takes its arc with it)
-static int iosTouch_MovesWith(int b, int g)
-{
-	return b == g || (g == BTN_FIRE && iosTouch_OnFireArc(b));
 }
 
 // ---------------------------------------------------------------- the weapon wheel
@@ -824,6 +862,20 @@ static NSString* iosTouch_VersionText(void)
 	return @"build dev";
 }
 
+// ICON, a third row of BUTTONS' panel when the app has icons to pick (its
+// Info.plist's SWIconChoices, two or more names, the first the app's own
+// icon: ios/icon_choices.sh, the PNGs in ios/icons/; none, as now: no row):
+// a small picture of each (IconChoice-<name>.png), the one in use ringed
+// gold; a tap makes it the home screen's icon (iOS says so in its own
+// notice); ICON's name tapped = the first, the default. BUTTONS held leaves
+// the icon alone. (The owner's standard for every port.)
+static NSArray<NSString*>* iosTouch_aIconChoices;
+void IOS_LogText(const char* text); // (dhewm3/neo/sys/ios/ios_log.cpp: a line in doom3-log.txt)
+static void IOSTouch_LogIcon(NSString* s)
+{
+	IOS_LogText([[@"icon: " stringByAppendingString:s] UTF8String]);
+}
+
 @interface IOSTouchOverlay : UIView <UITableViewDataSource, UITableViewDelegate>
 @end
 
@@ -855,9 +907,13 @@ static NSString* iosTouch_VersionText(void)
 	UIButton*			aCheatRows[IOSTOUCH_CHEAT_ROWS];
 	UILabel*			aCheatNames[IOSTOUCH_CHEAT_ROWS];
 	UILabel*			aCheatStates[IOSTOUCH_CHEAT_ROWS];
-	// OPACITY's slider, under the tray
+	// BUTTONS' panel, under the tray: OPACITY's slider and its value,
+	// MOVE & SIZE
 	UIView*				opacityPanel;
 	UISlider*			opacitySlider;
+	UILabel*			opacityValue;
+	UIButton*			moveSizeButton;
+	NSMutableArray<UIButton*>*	iconThumbs;
 	CAShapeLayer*		runTrayChevrons;	// the tray's RUN: the run marker's double chevron
 	UIView*				flash;			// the camera's flash
 	UILabel*			toast;			// "Saved to Photos"
@@ -893,6 +949,15 @@ static NSString* iosTouch_VersionText(void)
 	UIView*				moveBar;
 	UIButton*			moveResetButton;
 	UIButton*			moveDoneButton;
+	UIButton*			moveAllButton;
+	CAShapeLayer*		moveResetRing;
+	BOOL				bMoveResetFired;
+	UISlider*			moveSizeSlider;
+	UILabel*			moveSizeLabel;
+	CGFloat				aDrawnSize[NUM_BUTTONS];
+	CGFloat				aFitSize[NUM_BUTTONS];		// the label fitted for this size and text
+	NSString*			aFitText[NUM_BUTTONS];
+	int					bCheatWasShown;
 	UISelectionFeedbackGenerator* tick;
 	UIImpactFeedbackGenerator* thump;
 }
@@ -930,7 +995,7 @@ static NSString* iosTouch_VersionText(void)
 		l.numberOfLines = 0;
 		l.textAlignment = NSTextAlignmentCenter;
 		l.textColor = [UIColor colorWithWhite:1.0 alpha:0.85];
-		l.font = [UIFont systemFontOfSize:(b->radius >= 40.0 ? 15.0 : (b->radius >= 28.0 ? 11.0 : 8.5)) weight:UIFontWeightBold];
+		l.font = [UIFont systemFontOfSize:iosTouch_LabelFont(b->radius) weight:UIFontWeightBold];
 		l.adjustsFontSizeToFitWidth = YES;
 		l.minimumScaleFactor = 0.6;
 		l.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.28];
@@ -944,7 +1009,7 @@ static NSString* iosTouch_VersionText(void)
 		aButtonViews[i] = l;
 
 		if (b->kind == KIND_HOLDTAP || b->kind == KIND_MENU || b->kind == KIND_WHEEL || b->kind == KIND_CAMERA
-			|| b->kind == KIND_CHEAT || i == BTN_TRAY_GYRO || i == BTN_TRAY_CHEAT || i == BTN_TRAY_LOOK || i == BTN_TRAY_OPACITY) {
+			|| b->kind == KIND_CHEAT || i == BTN_TRAY_GYRO || i == BTN_TRAY_CHEAT || i == BTN_TRAY_LOOK || i == BTN_TRAY_BUTTONS) {
 			CAShapeLayer* ring = [CAShapeLayer layer];
 			ring.frame = CGRectMake(0, 0, 2 * b->radius, 2 * b->radius);
 			ring.path = [UIBezierPath bezierPathWithArcCenter:CGPointMake(b->radius, b->radius) radius:b->radius - 2.0
@@ -1257,10 +1322,12 @@ static NSString* iosTouch_VersionText(void)
 {
 	UIView* v = [super hitTest:p withEvent:event];
 	if (iosTouch_bMoving && v) {
-		// MOVE BUTTONS: a button is dragged even over the bar; elsewhere the
-		// bar's RESET and DONE take their own touches
-		if ([self movableAt:p] >= 0) return self;
-		return (v == moveResetButton || v == moveDoneButton) ? v : self;
+		// MOVE BUTTONS: the bar's RESET, ALL and DONE always take their own
+		// touches (DONE stays usable, whatever is dropped over it); else a
+		// button is dragged even over the bar, and the SIZE slider takes its
+		if (v == moveResetButton || v == moveDoneButton || v == moveAllButton) return v;
+		if ([self movableAt:p] >= 0 || [self heldForMove] >= 0) return self;
+		return [v isDescendantOfView:moveSizeSlider] ? v : self;
 	}
 	if (iosTouch_mode == IOSTOUCH_MODE_CONSOLE && v != consoleKeysButton && v != consoleCloseButton) return nil;
 	if (iosTouch_mode == IOSTOUCH_MODE_MENU && v != joinButton && v != resumeButton) return nil;
@@ -1269,11 +1336,48 @@ static NSString* iosTouch_VersionText(void)
 
 // ------------------------------------------------ layout
 
+// a button's text at its size: every word whole on its own line
+- (void)fitLabel:(int)i
+{
+	UILabel* l = aButtonViews[i];
+	CGFloat r = iosTouch_aButtons[i].radius;
+	CGFloat k = iosTouch_SizeOf(i);
+	if (i != BTN_CAMERA && i != BTN_CHEAT && l.text.length > 0
+		&& (aFitSize[i] != k || ![aFitText[i] isEqualToString:l.text])) {
+		aFitSize[i] = k;
+		aFitText[i] = [l.text copy];
+		// smaller, the text grows inside (up to 1.3x) so it stays readable:
+		// at 70% it is 91% of its normal size, from 77% on all of it
+		CGFloat f = iosTouch_LabelFont(r) * (k < 1.0 ? fmin(1.0 / k, 1.3) : 1.0);
+		// then, if a word is too wide for the round, the font shrinks until
+		// every word fits on its line whole (never "RELOA / D")
+		CGFloat room = 2.0 * r * 0.82;
+		CGFloat widest = 0.0;
+		UIFont* font = [UIFont systemFontOfSize:f weight:UIFontWeightBold];
+		NSCharacterSet* gaps = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+		for (NSString* w in [l.text componentsSeparatedByCharactersInSet:gaps])
+			widest = fmax(widest, [w sizeWithAttributes:@{ NSFontAttributeName: font }].width);
+		if (widest > room) f = floor(f * room / widest * 10.0) / 10.0;
+		l.font = [UIFont systemFontOfSize:f weight:UIFontWeightBold];
+		l.lineBreakMode = NSLineBreakByWordWrapping;
+	}
+}
+
 - (void)place:(int)i at:(CGPoint)c
 {
 	aCentres[i] = c;
 	CGFloat r = iosTouch_aButtons[i].radius;
-	aButtonViews[i].frame = CGRectMake(c.x - r, c.y - r, 2 * r, 2 * r);
+	UILabel* l = aButtonViews[i];
+	// MOVE BUTTONS' size: the whole button scaled (its round, ring, label,
+	// picture), drawn at its normal size inside
+	CGFloat k = iosTouch_SizeOf(i);
+	if (k != aDrawnSize[i]) {
+		aDrawnSize[i] = k;
+		l.transform = k == 1.0 ? CGAffineTransformIdentity : CGAffineTransformMakeScale(k, k);
+	}
+	[self fitLabel:i];
+	l.bounds = CGRectMake(0, 0, 2 * r, 2 * r);
+	l.center = c;
 }
 
 - (void)layoutSubviews
@@ -1358,24 +1462,27 @@ static int iosTouch_TrayHas(int b)
 
 - (void)layoutTray
 {
-	static const int aTray[] = { BTN_TRAY_GYRO, BTN_TRAY_RUN, BTN_TRAY_LOOK, BTN_TRAY_OPACITY, BTN_TRAY_FPS, BTN_TRAY_CHEAT, BTN_TRAY_LEVEL, BTN_TRAY_MOVE, BTN_TRAY_KEYS };
+	static const int aTray[] = { BTN_TRAY_GYRO, BTN_TRAY_RUN, BTN_TRAY_LOOK, BTN_TRAY_BUTTONS, BTN_TRAY_FPS, BTN_TRAY_CHEAT, BTN_TRAY_LEVEL, BTN_TRAY_KEYS };
 	int n = 0;
 	for (int k = 0; k < IOSTOUCH_COUNT(aTray); k++) n += iosTouch_TrayHas(aTray[k]);
-	CGFloat trayY = aCentres[BTN_MENU].y + IOSTOUCH_TRAY_STEP;
+	// (from MENU's normal place, wherever MOVE BUTTONS put MENU: the tray
+	// always fits there)
+	CGPoint menu = aNormalCentres[BTN_MENU];
+	CGFloat trayY = menu.y + IOSTOUCH_TRAY_STEP;
 	int at = 0;
 	for (int k = 0; k < IOSTOUCH_COUNT(aTray); k++) {
 		if (!iosTouch_TrayHas(aTray[k])) continue;
-		[self place:aTray[k] at:CGPointMake(aCentres[BTN_MENU].x - (n - 1 - at) * IOSTOUCH_TRAY_STEP, trayY)];
+		[self place:aTray[k] at:CGPointMake(menu.x - (n - 1 - at) * IOSTOUCH_TRAY_STEP, trayY)];
 		at++;
 	}
 	CGFloat optY = trayY + IOSTOUCH_TRAY_STEP;
 	[self place:BTN_OPT_MODE at:CGPointMake(aCentres[BTN_TRAY_GYRO].x, optY)];
 	[self place:BTN_OPT_SENS at:CGPointMake(aCentres[BTN_TRAY_GYRO].x + IOSTOUCH_TRAY_STEP, optY)];
 	[self layoutTrayBacking];
-	// OPACITY's slider under it, clear of the build stamp, kept on screen
+	// BUTTONS' panel under it, clear of the build stamp, kept on screen
 	CGFloat pw = opacityPanel.bounds.size.width, ph = opacityPanel.bounds.size.height;
 	UIEdgeInsets in = self.safeAreaInsets;
-	CGFloat cx = fmin(fmax(aCentres[BTN_TRAY_OPACITY].x, fmax(in.left, 0.0) + IOSTOUCH_MARGIN + pw * 0.5),
+	CGFloat cx = fmin(fmax(aCentres[BTN_TRAY_BUTTONS].x, fmax(in.left, 0.0) + IOSTOUCH_MARGIN + pw * 0.5),
 					  self.bounds.size.width - fmax(in.right, 0.0) - IOSTOUCH_MARGIN - pw * 0.5);
 	opacityPanel.center = CGPointMake(cx, trayY + IOSTOUCH_TOP_R + 22.0 + ph * 0.5);
 }
@@ -1411,10 +1518,13 @@ static int iosTouch_TrayHas(int b)
 	aButtonViews[BTN_TRAY_CHEAT].textColor = iosTouch_bShowCheat ? IOSTOUCH_CHEAT_RED(1.0) : [UIColor colorWithWhite:1.0 alpha:0.85];
 	aButtonViews[BTN_TRAY_FPS].text = IOS_CVarInteger("com_showFPS") ? @"FPS\nON" : @"FPS\nOFF";
 	aButtonViews[BTN_TRAY_LOOK].text = [NSString stringWithFormat:@"LOOK\n%gx", iosTouch_lookScale];
-	aButtonViews[BTN_TRAY_OPACITY].text = [NSString stringWithFormat:@"OPACITY\n%d%%", (int)lround(iosTouch_opacity * 100.0)];
-	aButtonViews[BTN_TRAY_OPACITY].backgroundColor = iosTouch_bOpacityOpen ? IOSTOUCH_BLUE(0.55) : [UIColor colorWithWhite:0.0 alpha:0.28];
+	aButtonViews[BTN_TRAY_BUTTONS].text = @"BUTTONS";
+	opacityValue.text = [NSString stringWithFormat:@"%d%%", (int)lround(iosTouch_opacity * 100.0)];
+	aButtonViews[BTN_TRAY_BUTTONS].backgroundColor = iosTouch_bOpacityOpen ? IOSTOUCH_BLUE(0.55) : [UIColor colorWithWhite:0.0 alpha:0.28];
 	aButtonViews[BTN_OPT_MODE].text = iosTouch_gyroLastMode == IOSTOUCH_GYRO_ALWAYS ? @"MODE\nALWAYS" : @"MODE\nTOUCH";
 	aButtonViews[BTN_OPT_SENS].text = [NSString stringWithFormat:@"SENS\n%.1fx", iosTouch_aGyroSens[iosTouch_gyroSens]];
+
+	for (int i = 0; i < NUM_BUTTONS; i++) [self fitLabel:i];
 }
 
 - (void)setTrayOpen:(int)bOpen
@@ -1424,6 +1534,7 @@ static int iosTouch_TrayHas(int b)
 	opacityPanel.hidden = !bOpen || !iosTouch_bOpacityOpen;
 	if (!opacityPanel.hidden) {
 		opacitySlider.value = (float)iosTouch_opacity;
+		[self refreshIconThumbs];
 		[self bringSubviewToFront:opacityPanel];
 	}
 	for (int i = BTN_FIRST_TRAY; i < NUM_BUTTONS; i++) {
@@ -1452,7 +1563,7 @@ static int iosTouch_TrayHas(int b)
 		if (aButtonViews[i].hidden) continue;
 		CGFloat dx = p.x - aCentres[i].x, dy = p.y - aCentres[i].y;
 		CGFloat d = sqrt(dx * dx + dy * dy);
-		if (d <= iosTouch_aButtons[i].radius + IOSTOUCH_TOUCH_SLOP && (best < 0 || d < bestD)) {
+		if (d <= iosTouch_Radius(i) + IOSTOUCH_TOUCH_SLOP && (best < 0 || d < bestD)) {
 			best = i;
 			bestD = d;
 		}
@@ -1475,7 +1586,7 @@ static int iosTouch_TrayHas(int b)
 - (int)isPoint:(CGPoint)p onButton:(int)i
 {
 	CGFloat dx = p.x - aCentres[i].x, dy = p.y - aCentres[i].y;
-	return sqrt(dx * dx + dy * dy) <= iosTouch_aButtons[i].radius + IOSTOUCH_TOUCH_SLOP;
+	return sqrt(dx * dx + dy * dy) <= iosTouch_Radius(i) + IOSTOUCH_TOUCH_SLOP;
 }
 
 static iosTouchSlot_t* iosTouch_SlotFor(UITouch* t, int bNew)
@@ -1635,11 +1746,14 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 			continue;
 		}
 		if (!opacityPanel.hidden && CGRectContainsPoint(opacityPanel.frame, p)) {
-			// (on OPACITY's slider's glass, not the slider itself): nothing
+			// (on BUTTONS' panel's glass, not its slider or MOVE & SIZE): nothing
 			s->role = ROLE_IGNORED;
 			continue;
 		}
 		int b = [self buttonAt:p];
+
+		// BUTTONS' panel closes on any touch off it but BUTTONS itself
+		if (!opacityPanel.hidden && b != BTN_TRAY_BUTTONS) [self closeButtonsPanel];
 
 		// an open tray closes on any touch off it, which still acts
 		if (iosTouch_bTrayOpen && (b < BTN_FIRST_TRAY) && b != BTN_MENU) {
@@ -1869,7 +1983,7 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 		return;
 	}
 	if (iosTouch_aButtons[b].kind == KIND_TRAY) {
-		if ((b == BTN_TRAY_GYRO || b == BTN_TRAY_CHEAT || b == BTN_TRAY_LOOK || b == BTN_TRAY_OPACITY) && s->bDone) return;	// (held: its options, the laughs, LOOK's or OPACITY's default)
+		if ((b == BTN_TRAY_GYRO || b == BTN_TRAY_CHEAT || b == BTN_TRAY_LOOK || b == BTN_TRAY_BUTTONS) && s->bDone) return;	// (held: its options, the laughs, LOOK's or BUTTONS' defaults)
 		if (s->bInside) [self useTrayButton:b];
 	}
 }
@@ -1915,8 +2029,8 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 		IOSTouch_SetLookScale(next);
 		break;
 	}
-	case BTN_TRAY_OPACITY:
-		// its slider, under the tray (GYRO's options put away)
+	case BTN_TRAY_BUTTONS:
+		// its panel, under the tray (GYRO's options put away)
 		iosTouch_bOpacityOpen = !iosTouch_bOpacityOpen;
 		if (iosTouch_bOpacityOpen) iosTouch_bOptsOpen = 0;
 		[self setTrayOpen:1];
@@ -1932,10 +2046,6 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 	case BTN_TRAY_LEVEL:
 		[self setTrayOpen:0];
 		[self openLevels];
-		return;
-	case BTN_TRAY_MOVE:
-		[self setTrayOpen:0];
-		[self startMoving];
 		return;
 	case BTN_OPT_MODE:
 		iosTouch_GyroNextMode();
@@ -1967,7 +2077,7 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 		if (!s->touch || s->role != ROLE_BUTTON || s->bDone) continue;
 		int b = s->button;
 		double hold = (iosTouch_aButtons[b].kind == KIND_HOLDTAP) ? IOSTOUCH_QUICKSAVE_HOLD
-					: (b == BTN_MENU || b == BTN_TRAY_GYRO || b == BTN_TRAY_CHEAT || b == BTN_TRAY_LOOK || b == BTN_TRAY_OPACITY) ? IOSTOUCH_MENU_HOLD
+					: (b == BTN_MENU || b == BTN_TRAY_GYRO || b == BTN_TRAY_CHEAT || b == BTN_TRAY_LOOK || b == BTN_TRAY_BUTTONS) ? IOSTOUCH_MENU_HOLD
 					: (b == BTN_NEXTWPN) ? IOSTOUCH_WHEEL_HOLD
 					: (b == BTN_CAMERA) ? IOSTOUCH_SELFIE_HOLD
 					: (b == BTN_CHEAT) ? IOSTOUCH_CHEAT_HOLD : 0.0;
@@ -1999,12 +2109,8 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 			[self showToast:@"Look sensitivity back to the default, 1x"];
 			[thump impactOccurred];
 			break;
-		case BTN_TRAY_OPACITY:	// held: full strength
-			[self setOpacity:1.0];
-			[[NSUserDefaults standardUserDefaults] setFloat:(float)iosTouch_opacity forKey:IOSTOUCH_OPACITY_DEFAULTS_KEY];
-			[self refreshLabels];
-			[self showToast:@"Controls back to full strength"];
-			[thump impactOccurred];
+		case BTN_TRAY_BUTTONS:	// held: full strength, every button back
+			[self buttonsBackToNormal];
 			break;
 		}
 	}
@@ -2024,9 +2130,8 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 	}
 	for (int b = 0; b < NUM_BUTTONS; b++) {
 		aButtonViews[b].alpha = [self alphaFor:b held:aHeld[b]];
-		// MOVE BUTTONS: all clear to see, whatever OPACITY says (MENU, which
-		// stays, faint)
-		if (iosTouch_bMoving && b < BTN_FIRST_TRAY) aButtonViews[b].alpha = b == BTN_MENU ? 0.35 : (aHeld[b] ? 1.0 : 0.9);
+		// MOVE BUTTONS: all clear to see, whatever OPACITY says
+		if (iosTouch_bMoving && b < BTN_FIRST_TRAY) aButtonViews[b].alpha = aHeld[b] ? 1.0 : 0.9;
 	}
 }
 
@@ -2071,15 +2176,172 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 	[[NSUserDefaults standardUserDefaults] setFloat:(float)iosTouch_opacity forKey:IOSTOUCH_OPACITY_DEFAULTS_KEY];
 }
 
+// BUTTONS' panel closed (the tray left open)
+- (void)closeButtonsPanel
+{
+	if (!iosTouch_bOpacityOpen) return;
+	iosTouch_bOpacityOpen = 0;
+	opacityPanel.hidden = YES;
+	[self refreshLabels];
+}
+
+// MOVE & SIZE (BUTTONS' panel): the panel and the tray put away, the editor
+- (void)moveSizeTapped
+{
+	[self setTrayOpen:0];
+	[self startMoving];
+}
+
+// ICON: the one in use (iOS's alternate icon; none = the first) ringed
+// gold, the others a thin white edge
+// The icon in use: the last one iOS said OK to (remembered, since iOS can
+// keep reporting the old one until the phone restarts), else iOS's own.
+// nil = the app's first icon.
+static NSString* IOSTouch_IconInUse(void)
+{
+	NSString* kept = [NSUserDefaults.standardUserDefaults stringForKey:@"iosTouchIconChoice"];
+	if (kept) return kept.length ? kept : nil;
+	return UIApplication.sharedApplication.alternateIconName;
+}
+
+- (void)refreshIconThumbs
+{
+	NSString* cur = IOSTouch_IconInUse();
+	for (UIButton* b in iconThumbs) {
+		NSString* name = iosTouch_aIconChoices[(NSUInteger)b.tag];
+		const int bOn = cur ? [cur isEqualToString:name] : b.tag == 0;
+		b.layer.borderWidth = bOn ? 2.5 : 1.0;
+		b.layer.borderColor = bOn ? [UIColor colorWithRed:1.0 green:0.75 blue:0.24 alpha:1.0].CGColor
+		                          : [UIColor colorWithWhite:1.0 alpha:0.45].CGColor;
+	}
+}
+
+// ICON's picture tapped: that icon on the home screen (the first: the
+// app's own), a light haptic; iOS shows its notice. Nothing if it's the one
+// in use.
+- (void)iconChoiceTapped:(UIButton*)b
+{
+	if (!iosTouch_aIconChoices || b.tag < 0 || (NSUInteger)b.tag >= iosTouch_aIconChoices.count) return;
+	UIApplication* app = UIApplication.sharedApplication;
+	NSString* want = b.tag == 0 ? nil : iosTouch_aIconChoices[(NSUInteger)b.tag];
+	NSString* cur = IOSTouch_IconInUse();
+	if ((!want && !cur) || (want && cur && [want isEqualToString:cur])) return;
+	[[[UISelectionFeedbackGenerator alloc] init] selectionChanged];
+	IOSTouch_LogIcon([NSString stringWithFormat:@"asked for %@ (in use %@)", want ?: @"(the app's)", cur ?: @"(the app's)"]);
+	__weak IOSTouchOverlay* weakSelf = self;
+	[app setAlternateIconName:want completionHandler:^(NSError* error) {
+		dispatch_async(dispatch_get_main_queue(), ^{
+			IOSTouch_LogIcon([NSString stringWithFormat:@"iOS answered %@; in use now %@",
+				error ? [NSString stringWithFormat:@"error %@ %ld: %@", error.domain, (long)error.code, error.localizedDescription] : @"OK",
+				UIApplication.sharedApplication.alternateIconName ?: @"(the app's)"]);
+			if (error) {
+				NSLog(@"IOSTouch: icon %@ not set: %@", want ? want : @"(the app's)", error);
+				[weakSelf showToast:@"The icon couldn't be changed"];
+			} else {
+				[NSUserDefaults.standardUserDefaults setObject:want ?: @"" forKey:@"iosTouchIconChoice"];
+				[weakSelf showToast:@"Icon change may need a phone restart to show"];
+			}
+			[weakSelf refreshIconThumbs];
+		});
+	}];
+}
+
+// ICON's name tapped: back to the default icon (the first)
+- (void)iconNameTapped
+{
+	if (iconThumbs.count) [self iconChoiceTapped:iconThumbs[0]];
+}
+
+// BUTTONS held: full strength and every button where the layout puts it,
+// at its normal size (MOVE BUTTONS' RESET, on this screen size), the panel
+// closed
+- (void)buttonsBackToNormal
+{
+	[self setOpacity:1.0];
+	[[NSUserDefaults standardUserDefaults] setFloat:(float)iosTouch_opacity forKey:IOSTOUCH_OPACITY_DEFAULTS_KEY];
+	[self resetMoves];
+	iosTouch_bOpacityOpen = 0;
+	[self setTrayOpen:iosTouch_bTrayOpen];
+	[self showToast:@"Buttons back to normal: 100% opacity, every button in its place and size"];
+	[[[UINotificationFeedbackGenerator alloc] init] notificationOccurred:UINotificationFeedbackTypeSuccess];
+}
+
+// BUTTONS' panel: OPACITY (its name, the slider, the value), then MOVE &
+// SIZE, a row each
 - (void)makeOpacityPanel
 {
-	opacityPanel = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 240, 44)];
+	const CGFloat w = 300.0, row = 40.0, pad = 4.0;
+	{
+		// (ICON's choices: two or more, and iOS able to change the icon)
+		NSArray* a = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"SWIconChoices"];
+		if ([a isKindOfClass:[NSArray class]] && a.count >= 2 && UIApplication.sharedApplication.supportsAlternateIcons)
+			iosTouch_aIconChoices = a;
+		IOSTouch_LogIcon([NSString stringWithFormat:@"%lu to pick, alternate icons %@, in use %@",
+			(unsigned long)([a isKindOfClass:[NSArray class]] ? a.count : 0),
+			UIApplication.sharedApplication.supportsAlternateIcons ? @"supported" : @"not supported",
+			UIApplication.sharedApplication.alternateIconName ?: @"(the app's)"]);
+	}
+	opacityPanel = [[UIView alloc] initWithFrame:CGRectMake(0, 0, w, (iosTouch_aIconChoices ? 3 : 2) * row + 2 * pad)];
 	opacityPanel.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.55];
-	opacityPanel.layer.cornerRadius = 22.0;
+	opacityPanel.layer.cornerRadius = 16.0;
 	opacityPanel.layer.borderWidth = 1.0;
 	opacityPanel.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.3].CGColor;
 	opacityPanel.hidden = YES;
-	opacitySlider = [[UISlider alloc] initWithFrame:CGRectMake(16, 7, 208, 30)];
+	UILabel* name = [[UILabel alloc] initWithFrame:CGRectMake(12, pad, 74, row)];
+	name.text = @"OPACITY";
+	name.font = [UIFont boldSystemFontOfSize:12.0];
+	name.textColor = [UIColor colorWithWhite:1.0 alpha:0.85];
+	[opacityPanel addSubview:name];
+	opacityValue = [[UILabel alloc] initWithFrame:CGRectMake(w - 12 - 44, pad, 44, row)];
+	opacityValue.font = [UIFont monospacedDigitSystemFontOfSize:13.0 weight:UIFontWeightSemibold];
+	opacityValue.textColor = UIColor.whiteColor;
+	opacityValue.textAlignment = NSTextAlignmentRight;
+	[opacityPanel addSubview:opacityValue];
+	moveSizeButton = [UIButton buttonWithType:UIButtonTypeCustom];
+	moveSizeButton.frame = CGRectMake(12, pad + row + 4, w - 24, row - 8);
+	[moveSizeButton setTitle:@"MOVE & SIZE" forState:UIControlStateNormal];
+	moveSizeButton.titleLabel.font = [UIFont boldSystemFontOfSize:13.0];
+	[moveSizeButton setTitleColor:[UIColor colorWithWhite:1.0 alpha:0.9] forState:UIControlStateNormal];
+	moveSizeButton.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.1];
+	moveSizeButton.layer.cornerRadius = (row - 8) * 0.5;
+	moveSizeButton.layer.borderWidth = 1.0;
+	moveSizeButton.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.45].CGColor;
+	[moveSizeButton addTarget:self action:@selector(moveSizeTapped) forControlEvents:UIControlEventTouchUpInside];
+	[opacityPanel addSubview:moveSizeButton];
+	if (iosTouch_aIconChoices) {
+		// ICON: its name (a tap: the default icon), then the pictures
+		const CGFloat y = pad + 2 * row;
+		UIButton* iconName = [UIButton buttonWithType:UIButtonTypeCustom];
+		iconName.frame = CGRectMake(12, y, 70, row);
+		[iconName setTitle:@"ICON" forState:UIControlStateNormal];
+		iconName.titleLabel.font = [UIFont boldSystemFontOfSize:12.0];
+		iconName.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+		[iconName setTitleColor:[UIColor colorWithWhite:1.0 alpha:0.85] forState:UIControlStateNormal];
+		[iconName addTarget:self action:@selector(iconNameTapped) forControlEvents:UIControlEventTouchUpInside];
+		[opacityPanel addSubview:iconName];
+		const NSUInteger n = iosTouch_aIconChoices.count;
+		const CGFloat x0 = 86, avail = w - x0 - 12, gap = 6.0;
+		const CGFloat t = floor(MIN(34.0, (avail - gap * (n - 1)) / n));
+		const CGFloat step = MIN(t + 2 * gap, (avail - t) / (n - 1));
+		iconThumbs = [NSMutableArray array];
+		for (NSUInteger i = 0; i < n; i++) {
+			UIButton* b = [UIButton buttonWithType:UIButtonTypeCustom];
+			b.frame = CGRectMake(round(x0 + i * step), round(y + (row - t) * 0.5), t, t);
+			NSString* path = [[NSBundle mainBundle] pathForResource:[@"IconChoice-" stringByAppendingString:iosTouch_aIconChoices[i]] ofType:@"png"];
+			UIImage* img = path ? [UIImage imageWithContentsOfFile:path] : nil;
+			if (img) [b setImage:img forState:UIControlStateNormal];
+			else b.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.2];
+			b.imageView.contentMode = UIViewContentModeScaleAspectFill;
+			b.layer.cornerRadius = t * 0.225;
+			b.layer.masksToBounds = YES;
+			b.tag = (NSInteger)i;
+			[b addTarget:self action:@selector(iconChoiceTapped:) forControlEvents:UIControlEventTouchUpInside];
+			[opacityPanel addSubview:b];
+			[iconThumbs addObject:b];
+		}
+		[self refreshIconThumbs];
+	}
+	opacitySlider = [[UISlider alloc] initWithFrame:CGRectMake(86, pad + 5, w - 86 - 12 - 44 - 8, 30)];
 	opacitySlider.minimumValue = IOSTOUCH_OPACITY_MIN;
 	opacitySlider.maximumValue = 1.0;
 	opacitySlider.value = (float)iosTouch_opacity;
@@ -2599,6 +2861,12 @@ static int iosTouch_InWheelSlice(CGPoint p, CGFloat deg, CGFloat pad)
 		if (aMoveRings[i]) aMoveRings[i].hidden = !iosTouch_bMoving || aButtonViews[i].hidden;
 	}
 	freezeExitButton.hidden = !bPlay || !iosTouch_bFrozen;
+	// (CHEAT shown or not changes what the sized buttons must keep clear of)
+	int bCheat = !iosTouch_bMultiplayer && iosTouch_bShowCheat;
+	if (bCheat != bCheatWasShown) {
+		bCheatWasShown = bCheat;
+		[self setNeedsLayout];
+	}
 }
 
 // The main cheat switched on (the tray's CHEAT, or CHEAT held): its sound
@@ -2787,7 +3055,7 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 	CGSize b = self.bounds.size;
 	CGFloat w = cheatPanel.bounds.size.width, h = cheatPanel.bounds.size.height;
 	CGFloat x = aCentres[BTN_CHEAT].x - w * 0.5;
-	CGFloat y = aCentres[BTN_CHEAT].y + IOSTOUCH_TOP_R + 8.0;
+	CGFloat y = aCentres[BTN_CHEAT].y + iosTouch_Radius(BTN_CHEAT) + 8.0;
 	x = fmax(fmax(in.left, 0.0) + IOSTOUCH_MARGIN, fmin(x, b.width - fmax(in.right, 0.0) - IOSTOUCH_MARGIN - w));
 	y = fmax(fmax(in.top, 0.0) + IOSTOUCH_MARGIN, fmin(y, b.height - fmax(in.bottom, 0.0) - IOSTOUCH_MARGIN - h));
 	cheatPanel.frame = CGRectMake(x, y, w, h);
@@ -2827,7 +3095,9 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 	return a;
 }
 
-// the moves kept for this screen's size, read when it changes
+// the moves kept for this screen's size, read when it changes; builds 49
+// and 51's (FIRE's arc moving with FIRE, SIZE multiplying every button's
+// own) made today's as they're read, so nothing jumps, and kept so
 - (void)loadMoves
 {
 	char key[sizeof(iosTouch_moveKey)];
@@ -2835,14 +3105,25 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 	if (strcmp(key, iosTouch_moveKey) == 0) return;
 	strcpy(iosTouch_moveKey, key);
 	NSString* text = [[NSUserDefaults standardUserDefaults] stringForKey:[NSString stringWithUTF8String:key]];
-	IOSTouchLayout_Parse(text.UTF8String, iosTouch_aMoveNames, BTN_FIRST_TRAY, iosTouch_aMoveX, iosTouch_aMoveY);
+	float all = 1.0f;
+	int version = IOSTouchLayout_Parse(text.UTF8String, iosTouch_aMoveNames, BTN_FIRST_TRAY, iosTouch_aMoveX, iosTouch_aMoveY,
+									   iosTouch_aMoveSize, &all);
+	int aLeader[BTN_FIRST_TRAY], aInAll[BTN_FIRST_TRAY];
+	for (int i = 0; i < BTN_FIRST_TRAY; i++) {
+		aLeader[i] = iosTouch_OnFireArc(i) ? BTN_FIRE : -1;
+		aInAll[i] = i != BTN_MENU;	// (build 51's SIZE left MENU alone)
+	}
+	IOSTouchLayout_Upgrade(version, aLeader, aInAll, BTN_FIRST_TRAY, iosTouch_aMoveX, iosTouch_aMoveY, iosTouch_aMoveSize, &all);
+	if (text && version < IOSTOUCHLAYOUT_VERSION) [self saveMoves];
+	[self showSize];
 }
 
 - (void)saveMoves
 {
 	if (!iosTouch_moveKey[0]) return;
 	char text[1024];
-	int len = IOSTouchLayout_Format(iosTouch_aMoveNames, BTN_FIRST_TRAY, iosTouch_aMoveX, iosTouch_aMoveY, text, sizeof(text));
+	int len = IOSTouchLayout_Format(iosTouch_aMoveNames, BTN_FIRST_TRAY, iosTouch_aMoveX, iosTouch_aMoveY,
+									iosTouch_aMoveSize, text, sizeof(text));
 	NSString* key = [NSString stringWithUTF8String:iosTouch_moveKey];
 	if (len > 0) {
 		[[NSUserDefaults standardUserDefaults] setObject:[NSString stringWithUTF8String:text] forKey:key];
@@ -2851,32 +3132,36 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 	}
 }
 
-// After the normal layout: each button moved as kept (FIRE's arc with FIRE),
-// and kept in the screen's safe area as it is now (the same size can have
-// other insets)
+// After the normal layout: each button moved as kept and drawn at its
+// size, then those moved or sized kept in the screen's safe area as it is
+// now (the same size can have other insets) and clear of each other,
+// nudged the least it takes (a bigger one may need pushing in from an
+// edge); the others stay exactly where the layout put them
 - (void)applyMoves
 {
 	[self loadMoves];
 	iosTouchArea_t area = [self moveArea];
 	for (int i = 0; i < NUM_BUTTONS; i++) aNormalCentres[i] = aCentres[i];
+	iosTouchCircle_t aCircles[BTN_FIRST_TRAY];
+	int aShown[BTN_FIRST_TRAY], aFree[BTN_FIRST_TRAY];
 	for (int i = 0; i < BTN_FIRST_TRAY; i++) {
-		if (!iosTouch_Movable(i)) continue;
 		CGFloat dx = iosTouch_aMoveX[i], dy = iosTouch_aMoveY[i];
-		if (iosTouch_OnFireArc(i)) {
-			dx += iosTouch_aMoveX[BTN_FIRE];
-			dy += iosTouch_aMoveY[BTN_FIRE];
-		}
-		if (dx == 0.0 && dy == 0.0) continue;
-		iosTouchCircle_t c = { (float)aNormalCentres[i].x, (float)aNormalCentres[i].y, (float)iosTouch_aButtons[i].radius };
-		float fx = (float)dx, fy = (float)dy;
-		int moving = 1, fixed = 0;
-		iosTouchCircle_t m = { c.x + fx, c.y + fy, c.r };
-		if (!IOSTouchLayout_Fits(&m, &area)) IOSTouchLayout_Settle(&c, &moving, &fixed, 1, &area, -1.0f, &fx, &fy);
-		[self place:i at:CGPointMake(c.x + fx, c.y + fy)];
+		aCircles[i].x = (float)(aNormalCentres[i].x + dx);
+		aCircles[i].y = (float)(aNormalCentres[i].y + dy);
+		aCircles[i].r = (float)iosTouch_Radius(i);
+		// (as in play: CHEAT only where it shows)
+		aShown[i] = i != BTN_CHEAT || (!iosTouch_bMultiplayer && iosTouch_bShowCheat);
+		aFree[i] = dx != 0.0 || dy != 0.0 || iosTouch_SizeOf(i) != 1.0;
 	}
+	// the FIRE cluster, then the top row outwards from MENU
+	static const int aOrder[BTN_FIRST_TRAY] = { BTN_FIRE, BTN_CROUCH, BTN_RELOAD, BTN_JUMP, BTN_LIGHT, BTN_MENU, BTN_QLOAD,
+												BTN_QSAVE, BTN_NEXTWPN, BTN_PDA, BTN_CAMERA, BTN_CHEAT };
+	IOSTouchLayout_Resolve(aCircles, aShown, aFree, aOrder, BTN_FIRST_TRAY, &area, IOSTOUCHLAYOUT_GAP);
+	for (int i = 0; i < BTN_FIRST_TRAY; i++) [self place:i at:CGPointMake(aCircles[i].x, aCircles[i].y)];
 	// (a drag under way when the screen changed: let go of)
 	for (int k = 0; k < IOSTOUCH_MAX_TOUCHES; k++) {
-		if (iosTouch_aSlots[k].touch && iosTouch_aSlots[k].role == ROLE_MOVE) iosTouch_aSlots[k].role = ROLE_IGNORED;
+		iosTouchSlot_t* s = &iosTouch_aSlots[k];
+		if (s->touch && s->role == ROLE_MOVE) s->role = ROLE_IGNORED;
 	}
 }
 
@@ -2888,7 +3173,7 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 	for (int i = 0; i < BTN_FIRST_TRAY; i++) {
 		if (!iosTouch_Movable(i) || aButtonViews[i].hidden) continue;
 		CGFloat d = hypot(p.x - aCentres[i].x, p.y - aCentres[i].y);
-		if (d <= iosTouch_aButtons[i].radius + IOSTOUCH_TOUCH_SLOP && (best < 0 || d < bestD)) {
+		if (d <= iosTouch_Radius(i) + IOSTOUCH_TOUCH_SLOP && (best < 0 || d < bestD)) {
 			best = i;
 			bestD = d;
 		}
@@ -2896,17 +3181,19 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 	return best;
 }
 
-// whether a finger is dragging b, or something b moves with or that moves with it
-- (int)dragging:(int)b
+// the button a finger holds (being dragged), -1 none
+- (int)heldForMove
 {
 	for (int k = 0; k < IOSTOUCH_MAX_TOUCHES; k++) {
 		const iosTouchSlot_t* s = &iosTouch_aSlots[k];
-		if (!s->touch || s->role != ROLE_MOVE) continue;
-		if (iosTouch_MovesWith(b, s->button) || iosTouch_MovesWith(s->button, b)) return 1;
+		if (s->touch && s->role == ROLE_MOVE) return s->button;
 	}
-	return 0;
+	return -1;
 }
 
+// A finger down: on a button, it picks it (SIZE sizes it alone) and drags
+// it (a double tap: that button back); off the buttons, none picked (SIZE
+// sizes them all). One button dragged at a time.
 - (void)moveTouchesBegan:(NSSet<UITouch*>*)touches
 {
 	for (UITouch* t in touches) {
@@ -2915,58 +3202,117 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 		CGPoint p = [t locationInView:self];
 		s->start = s->last = p;
 		s->startTime = t.timestamp;
+		s->role = ROLE_IGNORED;
+		if ([self heldForMove] >= 0) continue;
 		int b = [self movableAt:p];
-		if (b < 0 || [self dragging:b]) {
-			s->role = ROLE_IGNORED;
+		if (b < 0) {
+			[self pickForSize:-1];
+			continue;
+		}
+		[self pickForSize:b];
+		if (t.tapCount >= 2) {
+			[self resetButton:b];
 			continue;
 		}
 		s->role = ROLE_MOVE;
 		s->button = b;
-		for (int i = 0; i < BTN_FIRST_TRAY; i++) {
-			if (iosTouch_MovesWith(i, b)) aMoveFrom[i] = aCentres[i];
-		}
+		aMoveFrom[b] = aCentres[b];
 		[thump impactOccurred];
 	}
 	[self refreshAlphas];
 }
 
-// a button being dragged follows the finger (FIRE with its arc)
+// the button SIZE sizes (-1: ALL), its gold ring and the slider
+- (void)pickForSize:(int)b
+{
+	if (b != iosTouch_movePicked) [tick selectionChanged];
+	iosTouch_movePicked = iosTouch_Movable(b) ? b : -1;
+	[self refreshMoveRings];
+	[self showSize];
+}
+
+// the buttons' rings while editing: the picked one gold and solid, the
+// others dashed blue
+- (void)refreshMoveRings
+{
+	for (int i = 0; i < BTN_FIRST_TRAY; i++) {
+		CAShapeLayer* ring = aMoveRings[i];
+		if (!ring) continue;
+		ring.hidden = !iosTouch_bMoving || aButtonViews[i].hidden;
+		int bPicked = i == iosTouch_movePicked;
+		ring.strokeColor = bPicked ? [UIColor colorWithRed:1.0 green:0.8 blue:0.3 alpha:1.0].CGColor : IOSTOUCH_BLUE(0.9).CGColor;
+		ring.lineWidth = bPicked ? 3.5 : 1.5;
+		ring.lineDashPattern = bPicked ? nil : @[ @4, @3 ];
+	}
+}
+
+// a double tap: just this button back to its place and size
+- (void)resetButton:(int)b
+{
+	if (!iosTouch_Movable(b)) return;
+	iosTouch_aMoveX[b] = iosTouch_aMoveY[b] = 0.0f;
+	iosTouch_aMoveSize[b] = 1.0f;
+	[self showSize];
+	[UIView animateWithDuration:0.2 animations:^{
+		[self setNeedsLayout];
+		[self layoutIfNeeded];
+	}];
+	[thump impactOccurred];
+}
+
+// a button being dragged follows the finger
 - (void)dragMove:(iosTouchSlot_t*)s
 {
 	CGFloat dx = s->last.x - s->start.x, dy = s->last.y - s->start.y;
 	[CATransaction begin];
 	[CATransaction setDisableActions:YES];
-	for (int i = 0; i < BTN_FIRST_TRAY; i++) {
-		if (iosTouch_MovesWith(i, s->button)) [self place:i at:CGPointMake(aMoveFrom[i].x + dx, aMoveFrom[i].y + dy)];
-	}
+	[self place:s->button at:CGPointMake(aMoveFrom[s->button].x + dx, aMoveFrom[s->button].y + dy)];
 	[CATransaction commit];
 }
 
-// Let go: kept in the safe area and clear of the others, as near as can be
-// to where it was dropped, and the move kept
+// how many circles stand for the bar's RESET, ALL and DONE as a drop keeps
+// clear of them: each pill as three, along it
+#define IOSTOUCH_MOVE_BAR_CIRCLES 9
+
+// Let go: kept in the safe area and clear of the others (and of the bar's
+// RESET, ALL and DONE, so they stay usable), as near as can be to where it
+// was dropped, and the move kept
 - (void)dropMove:(iosTouchSlot_t*)s
 {
+	enum { N = BTN_FIRST_TRAY + IOSTOUCH_MOVE_BAR_CIRCLES };
 	int g = s->button;
-	iosTouchCircle_t aCircles[BTN_FIRST_TRAY];
-	int aMoving[BTN_FIRST_TRAY], aFixed[BTN_FIRST_TRAY];
+	iosTouchCircle_t aCircles[N];
+	int aMoving[N], aFixed[N];
 	for (int i = 0; i < BTN_FIRST_TRAY; i++) {
-		aMoving[i] = iosTouch_MovesWith(i, g);
-		// (the others shown, MENU too; ones mid-drag where they are now)
+		aMoving[i] = i == g;
+		// (the others shown where they are now)
 		aFixed[i] = !aMoving[i] && !aButtonViews[i].hidden;
 		CGPoint c = aMoving[i] ? aMoveFrom[i] : aCentres[i];
 		aCircles[i].x = (float)c.x;
 		aCircles[i].y = (float)c.y;
-		aCircles[i].r = (float)iosTouch_aButtons[i].radius;
+		aCircles[i].r = (float)iosTouch_Radius(i);
+	}
+	NSArray<UIButton*>* barButtons = @[ moveAllButton, moveResetButton, moveDoneButton ];
+	for (int k = 0; k < IOSTOUCH_MOVE_BAR_CIRCLES; k++) {
+		UIButton* bb = barButtons[k / 3];
+		CGRect f = [moveBar convertRect:bb.frame toView:self];
+		CGFloat r = f.size.height * 0.5;
+		CGFloat x = CGRectGetMinX(f) + r + (k % 3) * (f.size.width - 2.0 * r) * 0.5;
+		int i = BTN_FIRST_TRAY + k;
+		aMoving[i] = 0;
+		aFixed[i] = !moveBar.hidden;
+		aCircles[i].x = (float)x;
+		aCircles[i].y = (float)CGRectGetMidY(f);
+		aCircles[i].r = (float)r;
 	}
 	iosTouchArea_t area = [self moveArea];
 	float dx = (float)(s->last.x - s->start.x), dy = (float)(s->last.y - s->start.y);
-	IOSTouchLayout_Settle(aCircles, aMoving, aFixed, BTN_FIRST_TRAY, &area, IOSTOUCHLAYOUT_GAP, &dx, &dy);
-	iosTouch_aMoveX[g] += dx;
-	iosTouch_aMoveY[g] += dy;
+	IOSTouchLayout_Settle(aCircles, aMoving, aFixed, N, &area, IOSTOUCHLAYOUT_GAP, &dx, &dy);
+	// the move kept as where it lands now (any nudge its size gave it taken in)
+	iosTouch_aMoveX[g] = (float)(aMoveFrom[g].x + dx - aNormalCentres[g].x);
+	iosTouch_aMoveY[g] = (float)(aMoveFrom[g].y + dy - aNormalCentres[g].y);
 	[UIView animateWithDuration:0.15 animations:^{
-		for (int i = 0; i < BTN_FIRST_TRAY; i++) {
-			if (iosTouch_MovesWith(i, g)) [self place:i at:CGPointMake(self->aMoveFrom[i].x + dx, self->aMoveFrom[i].y + dy)];
-		}
+		[self place:g at:CGPointMake(self->aMoveFrom[g].x + dx, self->aMoveFrom[g].y + dy)];
 	}];
 	s->role = ROLE_IGNORED;
 	[thump impactOccurred];
@@ -2981,8 +3327,11 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 	iosTouch_bMoving = 1;
 	IOS_HoldGame(1);
 	[self loadMoves];
+	iosTouch_movePicked = -1;
+	[self showSize];
 	moveBar.hidden = NO;
 	[self showButtons];
+	[self refreshMoveRings];
 	[self refreshAlphas];
 	[thump impactOccurred];
 }
@@ -2991,16 +3340,15 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 - (void)stopMoving
 {
 	if (!iosTouch_bMoving) return;
+	[self moveResetCancel];
 	[self saveMoves];
 	iosTouch_bMoving = 0;
+	iosTouch_movePicked = -1;
 	memset(iosTouch_aSlots, 0, sizeof(iosTouch_aSlots));
 	IOS_HoldGame(0);
 	moveBar.hidden = YES;
-	UIViewController* vc = self.window.rootViewController.presentedViewController;
-	if ([vc isKindOfClass:[UIAlertController class]] && [vc.title isEqualToString:@"Reset the buttons?"]) {
-		[vc dismissViewControllerAnimated:NO completion:nil];
-	}
 	[self showButtons];
+	[self refreshMoveRings];
 	[self refreshAlphas];
 	[self setNeedsLayout];
 }
@@ -3011,72 +3359,212 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 	[tick selectionChanged];
 }
 
-// RESET: after a question, every button back where the layout puts it
-// (on this screen size)
-- (void)moveResetTapped
+// RESET held IOSTOUCH_MOVE_RESET_HOLD, its ring filling: every button back
+// where the layout puts it, at its normal size (on this screen size). A tap
+// only says to hold it; sliding off cancels.
+- (void)moveResetDown
 {
-	UIAlertController* alert = [UIAlertController alertControllerWithTitle:@"Reset the buttons?"
-		message:@"Every button goes back to where it started." preferredStyle:UIAlertControllerStyleAlert];
-	[alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-	[alert addAction:[UIAlertAction actionWithTitle:@"Reset" style:UIAlertActionStyleDestructive handler:^(UIAlertAction* action) {
-		if (!iosTouch_bMoving) return;
-		memset(iosTouch_aMoveX, 0, sizeof(iosTouch_aMoveX));
-		memset(iosTouch_aMoveY, 0, sizeof(iosTouch_aMoveY));
-		for (int k = 0; k < IOSTOUCH_MAX_TOUCHES; k++) {
-			if (iosTouch_aSlots[k].touch && iosTouch_aSlots[k].role == ROLE_MOVE) iosTouch_aSlots[k].role = ROLE_IGNORED;
-		}
-		[self saveMoves];
-		[UIView animateWithDuration:0.2 animations:^{
-			[self setNeedsLayout];
-			[self layoutIfNeeded];
-		}];
-		[self showToast:@"Buttons back where they started"];
-		[self->thump impactOccurred];
-	}]];
-	UIViewController* vc = self.window.rootViewController;
-	while (vc.presentedViewController) vc = vc.presentedViewController;
-	[vc presentViewController:alert animated:YES completion:nil];
-	[tick selectionChanged];
+	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(moveResetFire) object:nil];
+	bMoveResetFired = NO;
+	[moveResetRing removeAllAnimations];
+	CABasicAnimation* fill = [CABasicAnimation animationWithKeyPath:@"strokeEnd"];
+	fill.fromValue = @0.0;
+	fill.toValue = @1.0;
+	fill.duration = IOSTOUCH_MOVE_RESET_HOLD;
+	moveResetRing.hidden = NO;
+	moveResetRing.strokeEnd = 1.0;
+	[moveResetRing addAnimation:fill forKey:@"fill"];
+	[self performSelector:@selector(moveResetFire) withObject:nil afterDelay:IOSTOUCH_MOVE_RESET_HOLD];
 }
 
-// the bar under the top row, in the middle: a hint, RESET and DONE (under
-// the buttons, so one dropped there can still be picked up)
+// let go (or slid off) before the hold was done: nothing, the ring gone
+- (void)moveResetCancel
+{
+	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(moveResetFire) object:nil];
+	[moveResetRing removeAllAnimations];
+	moveResetRing.strokeEnd = 0.0;
+	moveResetRing.hidden = YES;
+}
+
+- (void)moveResetUp
+{
+	BOOL bFired = bMoveResetFired;
+	[self moveResetCancel];
+	if (!bFired) {
+		[self showToast:@"Hold RESET to put every button back"];
+		[tick selectionChanged];
+	}
+}
+
+- (void)moveResetFire
+{
+	bMoveResetFired = YES;
+	moveResetRing.hidden = YES;
+	if (!iosTouch_bMoving) return;
+	[self resetMoves];
+	[self showToast:@"Buttons back where they started, at their normal size"];
+	[[[UINotificationFeedbackGenerator alloc] init] notificationOccurred:UINotificationFeedbackTypeSuccess];
+}
+
+// every button back where the layout puts it, at its normal size (on this
+// screen size), kept: RESET, and BUTTONS held
+- (void)resetMoves
+{
+	[self loadMoves];
+	memset(iosTouch_aMoveX, 0, sizeof(iosTouch_aMoveX));
+	memset(iosTouch_aMoveY, 0, sizeof(iosTouch_aMoveY));
+	for (int i = 0; i < BTN_FIRST_TRAY; i++) iosTouch_aMoveSize[i] = 1.0f;
+	iosTouch_movePicked = -1;
+	[self refreshMoveRings];
+	[self showSize];
+	for (int k = 0; k < IOSTOUCH_MAX_TOUCHES; k++) {
+		iosTouchSlot_t* s = &iosTouch_aSlots[k];
+		if (s->touch && s->role == ROLE_MOVE) s->role = ROLE_IGNORED;
+	}
+	[self saveMoves];
+	[UIView animateWithDuration:0.2 animations:^{
+		[self setNeedsLayout];
+		[self layoutIfNeeded];
+	}];
+}
+
+// ALL: none picked, SIZE sizes every button
+- (void)moveAllTapped
+{
+	[self pickForSize:-1];
+}
+
+// the SIZE slider and its label as they are now: the picked button's size
+// ("FIRE\n120%"), or ALL's (every button's, when they share one)
+- (void)showSize
+{
+	int b = iosTouch_movePicked;
+	if (b >= 0) {
+		float k = iosTouch_aMoveSize[b];
+		moveSizeSlider.value = k;
+		moveSizeLabel.text = [NSString stringWithFormat:@"%s\n%d%%", iosTouch_aMoveTitles[b], (int)lroundf(k * 100.0f)];
+	} else {
+		float k = IOSTouchLayout_CommonSize(iosTouch_aMoveSize, NULL, BTN_FIRST_TRAY);
+		if (k > 0.0f) moveSizeSlider.value = k;
+		moveSizeLabel.text = k > 0.0f ? [NSString stringWithFormat:@"ALL\n%d%%", (int)lroundf(k * 100.0f)] : @"ALL\nMIXED";
+	}
+	moveSizeLabel.textColor = b >= 0 ? [UIColor colorWithRed:1.0 green:0.8 blue:0.3 alpha:1.0] : [UIColor colorWithWhite:1.0 alpha:0.9];
+	BOOL bAll = b < 0;
+	moveAllButton.backgroundColor = bAll ? [UIColor colorWithRed:1.0 green:0.75 blue:0.24 alpha:0.45] : [UIColor colorWithWhite:1.0 alpha:0.1];
+	moveAllButton.layer.borderColor = bAll ? [UIColor colorWithRed:1.0 green:0.75 blue:0.24 alpha:1.0].CGColor : [UIColor colorWithWhite:1.0 alpha:0.45].CGColor;
+}
+
+// SIZE moved: the picked button's size, or (ALL) every button's set to it,
+// in 5% steps, live (a light tick each step)
+- (void)moveSizeChanged
+{
+	float k = IOSTouchLayout_StepSize(moveSizeSlider.value);
+	int b = iosTouch_movePicked;
+	float was = b >= 0 ? iosTouch_aMoveSize[b] : IOSTouchLayout_CommonSize(iosTouch_aMoveSize, NULL, BTN_FIRST_TRAY);
+	if (k == was) return;
+	IOSTouchLayout_SetSize(iosTouch_aMoveSize, NULL, BTN_FIRST_TRAY, b, k);
+	[self showSize];
+	[tick selectionChanged];
+	[CATransaction begin];
+	[CATransaction setDisableActions:YES];
+	[self setNeedsLayout];
+	[self layoutIfNeeded];
+	[CATransaction commit];
+}
+
+// SIZE let go: the slider on its step
+- (void)moveSizeLifted
+{
+	[self showSize];
+}
+
+// the bar under the top row, in the middle: a hint, SIZE, ALL, RESET and
+// DONE (under the buttons, so one over the slider can still be picked up)
 - (void)makeMoveBar
 {
-	moveBar = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 300, 44)];
+	moveBar = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 540, 44)];
 	moveBar.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.6];
 	moveBar.layer.cornerRadius = 22.0;
 	moveBar.layer.borderWidth = 1.0;
 	moveBar.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.3].CGColor;
 	moveBar.hidden = YES;
-	UILabel* hint = [[UILabel alloc] initWithFrame:CGRectMake(14, 0, 112, 44)];
-	hint.text = @"Drag a button\nto move it";
+	UILabel* hint = [[UILabel alloc] initWithFrame:CGRectMake(14, 0, 96, 44)];
+	hint.text = @"Drag to move\nTap one to size";
 	hint.numberOfLines = 2;
+	hint.adjustsFontSizeToFitWidth = YES;
+	hint.minimumScaleFactor = 0.8;
 	hint.font = [UIFont systemFontOfSize:11 weight:UIFontWeightSemibold];
 	hint.textColor = [UIColor colorWithWhite:1.0 alpha:0.75];
 	hint.userInteractionEnabled = NO;
 	[moveBar addSubview:hint];
+	moveSizeLabel = [[UILabel alloc] initWithFrame:CGRectMake(110, 0, 64, 44)];
+	moveSizeLabel.numberOfLines = 2;
+	moveSizeLabel.textAlignment = NSTextAlignmentCenter;
+	moveSizeLabel.adjustsFontSizeToFitWidth = YES;
+	moveSizeLabel.minimumScaleFactor = 0.75;
+	moveSizeLabel.font = [UIFont monospacedDigitSystemFontOfSize:11 weight:UIFontWeightHeavy];
+	moveSizeLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.9];
+	moveSizeLabel.userInteractionEnabled = NO;
+	[moveBar addSubview:moveSizeLabel];
+	moveSizeSlider = [[UISlider alloc] initWithFrame:CGRectMake(176, 6, 140, 32)];
+	moveSizeSlider.minimumValue = IOSTOUCHLAYOUT_SIZE_MIN;
+	moveSizeSlider.maximumValue = IOSTOUCHLAYOUT_SIZE_MAX;
+	moveSizeSlider.continuous = YES;
+	moveSizeSlider.minimumTrackTintColor = IOSTOUCH_BLUE(1.0);
+	[moveSizeSlider addTarget:self action:@selector(moveSizeChanged) forControlEvents:UIControlEventValueChanged];
+	[moveSizeSlider addTarget:self action:@selector(moveSizeLifted)
+			 forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
+	[moveBar addSubview:moveSizeSlider];
+	moveAllButton = [UIButton buttonWithType:UIButtonTypeCustom];
+	moveAllButton.frame = CGRectMake(322, 6, 50, 32);
+	[moveAllButton setTitle:@"ALL" forState:UIControlStateNormal];
 	moveResetButton = [UIButton buttonWithType:UIButtonTypeCustom];
-	moveResetButton.frame = CGRectMake(130, 6, 76, 32);
+	moveResetButton.frame = CGRectMake(378, 6, 76, 32);
 	[moveResetButton setTitle:@"RESET" forState:UIControlStateNormal];
 	moveDoneButton = [UIButton buttonWithType:UIButtonTypeCustom];
-	moveDoneButton.frame = CGRectMake(212, 6, 76, 32);
+	moveDoneButton.frame = CGRectMake(458, 6, 76, 32);
 	[moveDoneButton setTitle:@"DONE" forState:UIControlStateNormal];
-	for (UIButton* b in @[ moveResetButton, moveDoneButton ]) {
+	for (UIButton* b in @[ moveAllButton, moveResetButton, moveDoneButton ]) {
 		b.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightHeavy];
 		b.layer.cornerRadius = 16.0;
 		b.layer.borderWidth = 1.5;
 		[moveBar addSubview:b];
 	}
+	[moveAllButton setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
 	[moveResetButton setTitleColor:[UIColor colorWithWhite:1.0 alpha:0.9] forState:UIControlStateNormal];
 	moveResetButton.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.1];
 	moveResetButton.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.45].CGColor;
+	// RESET's hold ring, round its edge, filling clockwise from the top
+	moveResetRing = [CAShapeLayer layer];
+	moveResetRing.frame = moveResetButton.bounds;
+	{
+		CGFloat w = moveResetButton.bounds.size.width, h = moveResetButton.bounds.size.height, r = h * 0.5;
+		UIBezierPath* path = [UIBezierPath bezierPath];
+		[path moveToPoint:CGPointMake(w * 0.5, 0.0)];
+		[path addLineToPoint:CGPointMake(w - r, 0.0)];
+		[path addArcWithCenter:CGPointMake(w - r, r) radius:r startAngle:-M_PI_2 endAngle:M_PI_2 clockwise:YES];
+		[path addLineToPoint:CGPointMake(r, h)];
+		[path addArcWithCenter:CGPointMake(r, r) radius:r startAngle:M_PI_2 endAngle:1.5 * M_PI clockwise:YES];
+		[path closePath];
+		moveResetRing.path = path.CGPath;
+	}
+	moveResetRing.fillColor = UIColor.clearColor.CGColor;
+	moveResetRing.strokeColor = [UIColor colorWithRed:1.0 green:0.8 blue:0.3 alpha:0.95].CGColor;
+	moveResetRing.lineWidth = 3.0;
+	moveResetRing.strokeEnd = 0.0;
+	moveResetRing.hidden = YES;
+	[moveResetButton.layer addSublayer:moveResetRing];
 	[moveDoneButton setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
 	moveDoneButton.backgroundColor = IOSTOUCH_BLUE(0.45);
 	moveDoneButton.layer.borderColor = IOSTOUCH_BLUE(1.0).CGColor;
-	[moveResetButton addTarget:self action:@selector(moveResetTapped) forControlEvents:UIControlEventTouchUpInside];
+	[moveAllButton addTarget:self action:@selector(moveAllTapped) forControlEvents:UIControlEventTouchUpInside];
+	[moveResetButton addTarget:self action:@selector(moveResetDown) forControlEvents:UIControlEventTouchDown];
+	[moveResetButton addTarget:self action:@selector(moveResetUp) forControlEvents:UIControlEventTouchUpInside];
+	[moveResetButton addTarget:self action:@selector(moveResetCancel)
+			  forControlEvents:UIControlEventTouchUpOutside | UIControlEventTouchCancel | UIControlEventTouchDragExit];
 	[moveDoneButton addTarget:self action:@selector(moveDoneTapped) forControlEvents:UIControlEventTouchUpInside];
 	[self insertSubview:moveBar belowSubview:aButtonViews[0]];
+	[self showSize];
 }
 
 // ------------------------------------------------ the camera's photos
@@ -3106,14 +3594,21 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 
 - (void)showToast:(NSString*)text
 {
+	// a two-line message (a "\n" in it) gets a taller box and stays longer
+	const int bTwo = [text rangeOfString:@"\n"].location != NSNotFound;
+	toast.numberOfLines = bTwo ? 2 : 1;
 	toast.text = text;
-	CGSize ts = [toast sizeThatFits:CGSizeMake(400.0, 40.0)];
-	toast.bounds = CGRectMake(0, 0, ts.width + 28.0, 28.0);
+	CGSize ts = [toast sizeThatFits:CGSizeMake(400.0, bTwo ? 80.0 : 40.0)];
+	toast.bounds = CGRectMake(0, 0, ts.width + 28.0, bTwo ? ts.height + 14.0 : 28.0);
 	toast.center = CGPointMake(self.bounds.size.width * 0.5, topRowY + IOSTOUCH_TOP_R + 24.0);
+	// (MOVE BUTTONS: under its bar, clear of RESET and DONE)
+	if (iosTouch_bMoving && !moveBar.hidden) toast.center = CGPointMake(toast.center.x, CGRectGetMaxY(moveBar.frame) + 22.0);
+	// (BUTTONS' panel open: under it)
+	if (!opacityPanel.hidden) toast.center = CGPointMake(toast.center.x, CGRectGetMaxY(opacityPanel.frame) + 8.0 + toast.bounds.size.height * 0.5);
 	[self bringSubviewToFront:toast];
 	[toast.layer removeAllAnimations];
 	toast.alpha = 1.0;
-	[UIView animateWithDuration:0.4 delay:1.6 options:0 animations:^{ self->toast.alpha = 0.0; } completion:nil];
+	[UIView animateWithDuration:0.4 delay:bTwo ? 5.0 : 1.6 options:0 animations:^{ self->toast.alpha = 0.0; } completion:nil];
 }
 
 // ------------------------------------------------ the cheat's levels

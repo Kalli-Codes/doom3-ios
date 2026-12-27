@@ -3,7 +3,7 @@
   "identifier": "io.github.sithewok13.doom3",
   "subtitle": "The original DOOM 3 and Resurrection of Evil on iPhone.",
   "description": "An unofficial iPhone build of the original 2004 DOOM 3 and its expansion Resurrection of Evil, on dhewm3 (the open-source DOOM 3 engine), with touch controls. Bring your own game files.\n\nIt's a beta: expect bugs. Bug reports: https://github.com/sithewok13-dev/doom3-ios/issues\n\nNot affiliated with or endorsed by id Software, Bethesda Softworks, ZeniMax Media or Microsoft, or by the dhewm3 developers.",
-  "iconURL": "https://raw.githubusercontent.com/sithewok13-dev/doom3-ios/ios/ios/Assets.xcassets/AppIcon.appiconset/Icon-1024.png",
+  "iconURL": "https://raw.githubusercontent.com/sithewok13-dev/doom3-ios/ios/ios/icons/1-face.png",
   "website": "https://github.com/sithewok13-dev/doom3-ios",
   "tintColor": "#B3261E",
   "apps": [
@@ -13,7 +13,7 @@
       "developerName": "sithewok13-dev",
       "subtitle": "DOOM 3 and Resurrection of Evil, with touch controls.",
       "localizedDescription": "The original 2004 DOOM 3 and its expansion Resurrection of Evil, in one app, on dhewm3, the open-source DOOM 3 engine.\n\n- Touch controls made for it: a move stick under your left thumb with a run marker, drag to look, FIRE with JUMP, CROUCH, RELOAD and the flashlight round it\n- A weapon wheel with every weapon and its ammo\n- Tilt aiming (gyro), look speed, SAVE and LOAD pages with quick save and quick load on a hold, button opacity\n- CAMERA: photos, selfies, bursts, Action Freeze (stop the world and fly a camera round it) and a cinematic burst\n- The PDA by touch\n- A main menu laid out for the phone\n- A cheat mode: god mode, every weapon with endless ammo, a cheat menu (Noclip, Notarget, Slow motion), and a level list\n- Multiplayer and LibreCoop's co-op (not tested between two phones yet)\n- Sound with the phone on silent\n\nYou need your own copy of the original DOOM 3 (Steam or GOG, both include it alongside the BFG Edition, whose files don't work): no game files are included. Open the app once, then copy pak000.pk4 to pak008.pk4 from the game's base folder into Files > On My iPhone > DOOM 3 > base (and Resurrection of Evil's d3xp files into d3xp).\n\nIt's an unofficial beta: expect bugs, and save often. Full guide: https://github.com/sithewok13-dev/doom3-ios/releases/latest\n\nBuilt on dhewm3 by Daniel Gibson and contributors, from id Software's DOOM 3 GPL source, and on Tom Kidd's DOOM3-iOS. Free software under the GNU GPL v3. Not affiliated with or endorsed by id Software, Bethesda Softworks, ZeniMax Media or Microsoft.",
-      "iconURL": "https://raw.githubusercontent.com/sithewok13-dev/doom3-ios/ios/ios/Assets.xcassets/AppIcon.appiconset/Icon-1024.png",
+      "iconURL": "https://raw.githubusercontent.com/sithewok13-dev/doom3-ios/ios/ios/icons/1-face.png",
       "tintColor": "#B3261E",
       "category": "games",
       "screenshots": [
@@ -41,6 +41,28 @@
       "versions": [
         {
           "version": "1.0",
+          "buildVersion": "76",
+          "marketingVersion": "build 76",
+          "date": "2026-12-25T20:49:53Z",
+          "localizedDescription": "Build 76 · 2026-12-25: the newest build, rebuilt on every change.\n\nFull notes: https://github.com/sithewok13-dev/doom3-ios/blob/ios/docs/ios/RELEASE_NOTES.md",
+          "downloadURL": "https://github.com/sithewok13-dev/doom3-ios/releases/download/ios-latest/DOOM3-iOS-unsigned.ipa",
+          "size": 10741024,
+          "sha256": "c438281a654a8b0d7cacfe2bfa6d64c76d7cf8440a257f71da6aade4dae34584",
+          "minOSVersion": "18.0"
+        },
+        {
+          "version": "1.0",
+          "buildVersion": "71",
+          "marketingVersion": "ios-v0.2",
+          "date": "2026-12-20T02:30:09Z",
+          "localizedDescription": "New since ios-v0.1:\n- Move and resize the buttons\n- One BUTTONS entry in the tray\n- Pick the app's icon\n- Sounds cutting out in long, busy fights should be fixed\n- A log for lag reports\n- Small fixes\n\nFull notes: https://github.com/sithewok13-dev/doom3-ios/releases/tag/ios-v0.2",
+          "downloadURL": "https://github.com/sithewok13-dev/doom3-ios/releases/download/ios-v0.2/DOOM3-iOS-unsigned.ipa",
+          "size": 10741526,
+          "sha256": "1f5e4c1620bb1e69461fdd3f77f252e33d3f2ee2b3c52e7ab16dc65103a42600",
+          "minOSVersion": "18.0"
+        },
+        {
+          "version": "1.0",
           "buildVersion": "47",
           "marketingVersion": "ios-v0.1",
           "date": "2026-11-17T19:53:35Z",
@@ -60,10 +82,10 @@
         }
       },
       "version": "1.0",
-      "versionDate": "2026-11-17T19:53:35Z",
-      "versionDescription": "The first release. What makes it fun:\n- Both games in one app\n- Touch controls\n- Weapon wheel\n- MENU's hidden tray\n- Tilt aiming (gyro)\n- CAMERA\n- The PDA by touch\n- A main menu laid out for the phone\n\nFull notes: https://github.com/sithewok13-dev/doom3-ios/releases/tag/ios-v0.1",
-      "downloadURL": "https://github.com/sithewok13-dev/doom3-ios/releases/download/ios-v0.1/DOOM3-iOS-unsigned.ipa",
-      "size": 10578943
+      "versionDate": "2026-12-25T20:49:53Z",
+      "versionDescription": "Build 76 · 2026-12-25: the newest build, rebuilt on every change.\n\nFull notes: https://github.com/sithewok13-dev/doom3-ios/blob/ios/docs/ios/RELEASE_NOTES.md",
+      "downloadURL": "https://github.com/sithewok13-dev/doom3-ios/releases/download/ios-latest/DOOM3-iOS-unsigned.ipa",
+      "size": 10741024
     }
   ],
   "news": []
