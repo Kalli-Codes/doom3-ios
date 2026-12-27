@@ -8694,3 +8694,64 @@ bool idPlayer::NeedsIcon( void ) {
 	// local clients don't render their own icons... they're only info for other clients
 	return entityNumber != gameLocal.localClientNum && ( isLagged || isChatting );
 }
+/*
+==================
+idPlayer::WeaponGroupSwap
+==================
+*/
+void idPlayer::WeaponGroupSwap( void ) {
+	if ( health <= 0 ) {
+		return;
+	}
+
+	int cur = currentWeapon;
+	int owned = inventory.weapons;
+	int target = -1;
+
+	if ( cur >= 5 && cur <= 7 ) {
+		if ( owned & ( 1 << 3 ) ) target = 3;
+		else if ( owned & ( 1 << 2 ) ) target = 2;
+		else if ( owned & ( 1 << 4 ) ) target = 4;
+		else if ( owned & ( 1 << 1 ) ) target = 1;
+	} else {
+		if ( owned & ( 1 << 6 ) ) target = 6;
+		else if ( owned & ( 1 << 7 ) ) target = 7;
+		else if ( owned & ( 1 << 5 ) ) target = 5;
+		else if ( cur >= 8 && ( owned & ( 1 << 3 ) ) ) target = 3;
+	}
+
+	if ( target != -1 && target != cur ) {
+		SelectWeapon( target, false );
+	}
+}
+
+/*
+==================
+idPlayer::WeaponPowerSwap
+==================
+*/
+void idPlayer::WeaponPowerSwap( void ) {
+	if ( health <= 0 ) {
+		return;
+	}
+
+	int cur = currentWeapon;
+	int owned = inventory.weapons;
+	int target = -1;
+
+	if ( cur == 9 ) {
+		if ( owned & ( 1 << 8 ) ) target = 8;
+		else if ( owned & ( 1 << 10 ) ) target = 10;
+	} else if ( cur == 8 ) {
+		if ( owned & ( 1 << 10 ) ) target = 10;
+		else if ( owned & ( 1 << 9 ) ) target = 9;
+	} else {
+		if ( owned & ( 1 << 9 ) ) target = 9;
+		else if ( owned & ( 1 << 8 ) ) target = 8;
+		else if ( owned & ( 1 << 10 ) ) target = 10;
+	}
+
+	if ( target != -1 && target != cur ) {
+		SelectWeapon( target, false );
+	}
+}
