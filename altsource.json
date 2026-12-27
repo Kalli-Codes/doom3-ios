@@ -63,13 +63,13 @@
         },
         {
           "version": "1.0",
-          "buildVersion": "8",
-          "marketingVersion": "build 8",
-          "date": "2026-12-27T07:28:09Z",
-          "localizedDescription": "Build 8 · 2026-12-27: the newest build, rebuilt on every change.\n\nFull notes: https://github.com/fishglorp-cmyk/doom3-ios/blob/ios/docs/ios/RELEASE_NOTES.md",
-          "downloadURL": "https://github.com/fishglorp-cmyk/doom3-ios/releases/download/ios-latest/DOOM3-iOS-unsigned.ipa",
-          "size": 10741487,
-          "sha256": "66bd0237d33c6b7dfaeb9050f5a3c1774bb94cc8f2a79d173e67d64b6a6bd808",
+          "buildVersion": "5",
+          "marketingVersion": "build 5",
+          "date": "2026-12-27T22:08:11Z",
+          "localizedDescription": "Build 5 · 2026-12-27: the newest build, rebuilt on every change.\n\nFull notes: https://github.com/Kalli-Codes/doom3-ios/blob/ios/docs/ios/RELEASE_NOTES.md",
+          "downloadURL": "https://github.com/Kalli-Codes/doom3-ios/releases/download/ios-latest/DOOM3-iOS-unsigned.ipa",
+          "size": 10605237,
+          "sha256": "ed87e0417addfe39f39b433fcddad167ab574ab15b3162a19c0889699e294d58",
           "minOSVersion": "18.0"
         }
       ],
