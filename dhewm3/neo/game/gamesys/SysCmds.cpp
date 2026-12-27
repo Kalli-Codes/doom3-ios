@@ -2310,71 +2310,30 @@ Switches between Group 1 (0-4 -> Plasma 6), Group 2 (5-7 -> Machine Gun 3),
 and Group 3 (8-10 -> Plasma 6 first, then Machine Gun 3).
 ==================
 */
+/*
+==================
+Cmd_WeaponGroupSwap_f
+==================
+*/
 void Cmd_WeaponGroupSwap_f( const idCmdArgs &args ) {
 	idPlayer *player = gameLocal.GetLocalPlayer();
-	if ( !player || player->health <= 0 ) {
-		return;
-	}
-
-	int cur = player->idealWeapon;
-	int owned = player->inventory.weapons;
-	int target = -1;
-
-	if ( cur >= 5 && cur <= 7 ) {
-		// Currently in Group 2 (Grenades 5, Plasma 6, Rocket 7) -> go to Group 1 anchor (Machine Gun 3)
-		if ( owned & ( 1 << 3 ) ) target = 3;
-		else if ( owned & ( 1 << 2 ) ) target = 2; // fallback Shotgun
-		else if ( owned & ( 1 << 4 ) ) target = 4; // fallback Chaingun
-		else if ( owned & ( 1 << 1 ) ) target = 1; // fallback Pistol
-	} else {
-		// Currently in Group 1 (0-4) OR Group 3 (8-10: BFG/Chainsaw/Soul Cube)
-		// -> go to Group 2 anchor (Plasma Gun 6) first
-		if ( owned & ( 1 << 6 ) ) target = 6;
-		else if ( owned & ( 1 << 7 ) ) target = 7; // fallback Rocket Launcher
-		else if ( owned & ( 1 << 5 ) ) target = 5; // fallback Grenades
-		else if ( cur >= 8 && ( owned & ( 1 << 3 ) ) ) target = 3; // fallback Machine Gun if no Group 2 owned yet
-	}
-
-	if ( target != -1 && target != cur ) {
-		player->SelectWeapon( target, false );
+	if ( player ) {
+		player->WeaponGroupSwap();
 	}
 }
 
 /*
 ==================
 Cmd_WeaponPowerSwap_f
-Jumps straight to Group 3 (Chainsaw 9 -> BFG 8 -> Soul Cube 10).
 ==================
 */
 void Cmd_WeaponPowerSwap_f( const idCmdArgs &args ) {
 	idPlayer *player = gameLocal.GetLocalPlayer();
-	if ( !player || player->health <= 0 ) {
-		return;
-	}
-
-	int cur = player->idealWeapon;
-	int owned = player->inventory.weapons;
-	int target = -1;
-
-	if ( cur == 9 ) {
-		// Already on Chainsaw -> cycle to BFG (8), else Soul Cube (10)
-		if ( owned & ( 1 << 8 ) ) target = 8;
-		else if ( owned & ( 1 << 10 ) ) target = 10;
-	} else if ( cur == 8 ) {
-		// Already on BFG -> cycle to Soul Cube (10), else Chainsaw (9)
-		if ( owned & ( 1 << 10 ) ) target = 10;
-		else if ( owned & ( 1 << 9 ) ) target = 9;
-	} else {
-		// From any Group 1 or Group 2 weapon -> jump to Chainsaw (9) first (1 click from BFG & Soul Cube)
-		if ( owned & ( 1 << 9 ) ) target = 9;
-		else if ( owned & ( 1 << 8 ) ) target = 8;
-		else if ( owned & ( 1 << 10 ) ) target = 10;
-	}
-
-	if ( target != -1 && target != cur ) {
-		player->SelectWeapon( target, false );
+	if ( player ) {
+		player->WeaponPowerSwap();
 	}
 }
+
 void idGameLocal::InitConsoleCommands( void ) {
 	cmdSystem->AddCommand( "weaponGroupSwap", Cmd_WeaponGroupSwap_f, CMD_FL_GAME, "switches between weapon groups 1 and 2" );
 	cmdSystem->AddCommand( "weaponPowerSwap", Cmd_WeaponPowerSwap_f, CMD_FL_GAME, "switches to power weapons group 3" );
