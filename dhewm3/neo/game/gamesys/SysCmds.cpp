@@ -2316,7 +2316,7 @@ void Cmd_WeaponGroupSwap_f( const idCmdArgs &args ) {
 		return;
 	}
 
-	int cur = player->currentWeapon;
+	int cur = player->GetCurrentWeapon();
 	int owned = player->inventory.weapons;
 	int target = -1;
 
@@ -2352,7 +2352,7 @@ void Cmd_WeaponPowerSwap_f( const idCmdArgs &args ) {
 		return;
 	}
 
-	int cur = player->currentWeapon;
+	int cur = player->GetCurrentWeapon();
 	int owned = player->inventory.weapons;
 	int target = -1;
 
