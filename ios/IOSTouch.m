@@ -3783,6 +3783,10 @@ void IOSTouch_Frame(int mode)
 	}
 	[game bringSubviewToFront:iosTouch_pOverlay];
 	[iosTouch_pOverlay frame:mode];
+	if (mode == IOSTOUCH_MODE_GAMEPLAY && [GCController controllers].count > 0) {
+		iosTouch_pOverlay.hidden = YES;
+		iosTouch_pOverlay.userInteractionEnabled = NO;
+	}
 	IOSMenu_Frame(game, iosTouch_pOverlay, mode == IOSTOUCH_MODE_MENU);
 }
 
@@ -3821,7 +3825,7 @@ void IOSTouch_TakeInput(iosTouchInput_t* input)
 		}
 		return;
 	}
-	if (iosTouch_mode != IOSTOUCH_MODE_GAMEPLAY || iosTouch_bWheelOpen || iosTouch_bCheatMenuOpen || iosTouch_bMoving) {
+	if (iosTouch_mode != IOSTOUCH_MODE_GAMEPLAY || [GCController controllers].count > 0 || iosTouch_bWheelOpen || iosTouch_bCheatMenuOpen || iosTouch_bMoving) {
 		iosTouch_yaw = iosTouch_pitch = 0.0f;
 		return;
 	}
