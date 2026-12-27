@@ -362,6 +362,8 @@ public:
 	bool					BalanceTDM( void );
 
 	void					CacheWeapons( void );
+	void					WeaponGroupSwap( void );
+	void					WeaponPowerSwap( void );
 
 	void					EnterCinematic( void );
 	void					ExitCinematic( void );
