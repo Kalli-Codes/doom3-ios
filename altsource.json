@@ -41,17 +41,6 @@
       "versions": [
         {
           "version": "1.0",
-          "buildVersion": "76",
-          "marketingVersion": "build 76",
-          "date": "2026-12-25T20:49:53Z",
-          "localizedDescription": "Build 76 · 2026-12-25: the newest build, rebuilt on every change.\n\nFull notes: https://github.com/sithewok13-dev/doom3-ios/blob/ios/docs/ios/RELEASE_NOTES.md",
-          "downloadURL": "https://github.com/sithewok13-dev/doom3-ios/releases/download/ios-latest/DOOM3-iOS-unsigned.ipa",
-          "size": 10741024,
-          "sha256": "c438281a654a8b0d7cacfe2bfa6d64c76d7cf8440a257f71da6aade4dae34584",
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.0",
           "buildVersion": "71",
           "marketingVersion": "ios-v0.2",
           "date": "2026-12-20T02:30:09Z",
@@ -71,6 +60,17 @@
           "size": 10578943,
           "sha256": "439fdecaa8f1a64fe9705de74939db60782a822611db43c1ea4081cd5c32b865",
           "minOSVersion": "18.0"
+        },
+        {
+          "version": "1.0",
+          "buildVersion": "8",
+          "marketingVersion": "build 8",
+          "date": "2026-12-27T07:28:09Z",
+          "localizedDescription": "Build 8 · 2026-12-27: the newest build, rebuilt on every change.\n\nFull notes: https://github.com/fishglorp-cmyk/doom3-ios/blob/ios/docs/ios/RELEASE_NOTES.md",
+          "downloadURL": "https://github.com/fishglorp-cmyk/doom3-ios/releases/download/ios-latest/DOOM3-iOS-unsigned.ipa",
+          "size": 10741487,
+          "sha256": "66bd0237d33c6b7dfaeb9050f5a3c1774bb94cc8f2a79d173e67d64b6a6bd808",
+          "minOSVersion": "18.0"
         }
       ],
       "appPermissions": {
@@ -82,10 +82,10 @@
         }
       },
       "version": "1.0",
-      "versionDate": "2026-12-25T20:49:53Z",
-      "versionDescription": "Build 76 · 2026-12-25: the newest build, rebuilt on every change.\n\nFull notes: https://github.com/sithewok13-dev/doom3-ios/blob/ios/docs/ios/RELEASE_NOTES.md",
-      "downloadURL": "https://github.com/sithewok13-dev/doom3-ios/releases/download/ios-latest/DOOM3-iOS-unsigned.ipa",
-      "size": 10741024
+      "versionDate": "2026-12-20T02:30:09Z",
+      "versionDescription": "New since ios-v0.1:\n- Move and resize the buttons\n- One BUTTONS entry in the tray\n- Pick the app's icon\n- Sounds cutting out in long, busy fights should be fixed\n- A log for lag reports\n- Small fixes\n\nFull notes: https://github.com/sithewok13-dev/doom3-ios/releases/tag/ios-v0.2",
+      "downloadURL": "https://github.com/sithewok13-dev/doom3-ios/releases/download/ios-v0.2/DOOM3-iOS-unsigned.ipa",
+      "size": 10741526
     }
   ],
   "news": []
